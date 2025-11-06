@@ -5,64 +5,172 @@
         "type": "oauthSetting",
         "oAuthSettings": {
           "identityProvider": "aad",
-          "clientId": "YOUR_CLIENT_ID",
+          "clientId": "<<Enter your client ID>>",
           "scopes": [
             "https://storage.azure.com/.default"
           ],
-          "redirectMode": "Global",
+          "redirectMode": "GlobalPerConnector",
           "redirectUrl": "https://global.consent.azure-apim.net/redirect",
           "properties": {
             "IsFirstParty": "False",
-            "AzureActiveDirectoryResourceId": "https://storage.azure.com"
+            "AzureActiveDirectoryResourceId": "https://storage.azure.com",
+            "IsOnbehalfofLoginSupported": true
           },
           "customParameters": {
-            "loginUri": {
-              "value": "https://login.windows.net"
+            "LoginUri": {
+              "value": "https://login.microsoftonline.com"
             },
-            "tenantId": {
+            "TenantId": {
               "value": "common"
             },
-            "resourceUri": {
+            "ResourceUri": {
               "value": "https://storage.azure.com"
+            },
+            "EnableOnbehalfOfLogin": {
+              "value": "false"
             }
+          }
+        },
+        "uiDefinition": {
+          "displayName": "OAuth Connection",
+          "description": "OAuth Connection",
+          "constraints": {
+            "required": "true",
+            "hidden": "false"
           }
         }
       },
-      "storageAccountName": {
+      "token:TenantId": {
         "type": "string",
+        "metadata": {
+          "sourceType": "AzureActiveDirectoryTenant"
+        },
         "uiDefinition": {
-          "displayName": "Storage Account Name",
-          "description": "The name of your Azure Storage Account (e.g., 'mystorageaccount')",
-          "tooltip": "Enter your storage account name without '.blob.core.windows.net'",
           "constraints": {
-            "tabIndex": 2,
-            "required": "true"
+            "required": "false",
+            "hidden": "true"
           }
         }
       }
     },
-    "iconBrandColor": "#0078D4",
+    "connectionParameterSets": {
+      "uiDefinition": {
+        "displayName": "Authentication Type",
+        "description": "Type of authentication to be used."
+      },
+      "values": [
+        {
+          "name": "oAuthClientCredentials",
+          "uiDefinition": {
+            "displayName": "Service Principal Connection",
+            "description": "Service Principal Connection"
+          },
+          "parameters": {
+            "token": {
+              "type": "oauthSetting",
+              "oAuthSettings": {
+                "identityProvider": "aad",
+                "clientId": "<<Enter your client ID>>",
+                "scopes": [
+                  "https://storage.azure.com/.default"
+                ],
+                "redirectMode": "GlobalPerConnector",
+                "redirectUrl": "https://global.consent.azure-apim.net/redirectazureblob-2dv1-5fbb1338f75d4745cb-5f8d99aea54e2a1a34",
+                "properties": {
+                  "IsFirstParty": "False",
+                  "AzureActiveDirectoryResourceId": "https://storage.azure.com",
+                  "IsOnbehalfofLoginSupported": true
+                },
+                "customParameters": {
+                  "grantType": {
+                    "value": "client_credentials"
+                  },
+                  "LoginUri": {
+                    "value": "https://login.microsoftonline.com"
+                  },
+                  "TenantId": {
+                    "value": "common"
+                  },
+                  "ResourceUri": {
+                    "value": "https://storage.azure.com"
+                  },
+                  "EnableOnbehalfOfLogin": {
+                    "value": "false"
+                  }
+                }
+              },
+              "uiDefinition": {
+                "displayName": "Service Principal Connection",
+                "description": "Service Principal Connection",
+                "constraints": {
+                  "required": "false",
+                  "hidden": "true"
+                }
+              }
+            },
+            "token:clientId": {
+              "type": "string",
+              "uiDefinition": {
+                "displayName": "Client ID",
+                "schema": {
+                  "type": "string",
+                  "description": "Client (or Application) ID of your application"
+                },
+                "constraints": {
+                  "required": "true",
+                  "hidden": "false"
+                }
+              }
+            },
+            "token:clientSecret": {
+              "type": "securestring",
+              "uiDefinition": {
+                "displayName": "Client Secret",
+                "schema": {
+                  "type": "securestring",
+                  "description": "Client secret of your application"
+                },
+                "constraints": {
+                  "required": "true",
+                  "hidden": "false"
+                }
+              }
+            },
+            "token:TenantId": {
+              "type": "string",
+              "uiDefinition": {
+                "displayName": "Tenant",
+                "schema": {
+                  "type": "string",
+                  "description": "The tenant ID of your application"
+                },
+                "constraints": {
+                  "required": "true",
+                  "hidden": "false"
+                }
+              }
+            }
+          },
+          "metadata": {
+            "allowSharing": true
+          }
+        }
+      ]
+    },
+    "iconBrandColor": "#007ee5",
     "capabilities": [],
-    "publisher": "Power Platform Community",
-    "stackOwner": "Microsoft Azure",
     "policyTemplateInstances": [
       {
-        "templateId": "setheader",
-        "title": "Set Host Header",
-        "parameters": {
-          "x-ms-apimTemplateParameter.name": "Host",
-          "x-ms-apimTemplateParameter.value": "@connectionParameters('storageAccountName').blob.core.windows.net",
-          "x-ms-apimTemplateParameter.existsAction": "override",
-          "x-ms-apimTemplate-policySection": "Request"
-        }
-      },
-      {
         "templateId": "dynamichosturl",
-        "title": "Set Dynamic Host URL",
+        "title": "storageAccount",
         "parameters": {
-          "x-ms-apimTemplateParameter.urlTemplate": "https://@connectionParameters('storageAccountName').blob.core.windows.net"
+          "x-ms-apimTemplateParameter.urlTemplate": "https://@queryParameters('storageAccount').blob.core.windows.net",
+          "x-ms-apimTemplate-operationName": [
+            "GetBlobTags"
+          ]
         }
       }
-    ]
+    ],
+    "publisher": "Ian Tweedie"
   }
 }

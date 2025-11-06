@@ -1,170 +1,170 @@
 # Azure Blob Storage Index Tags
 
-Azure Blob Storage Index Tags connector allows you to view, manage, and query blob index tags. Blob index tags provide data management and discovery capabilities using key-value tag attributes on your blob storage resources.
+View, manage, and search for files in Azure Storage using tags. This connector lets you add tags to your files and find them quickly using tag-based searches.
 
 ## Publisher
 
-Power Platform Community
+Ian Tweedie
 
-## Prerequisites
+## What You Need
 
-To use this connector, you will need:
+Before you start, make sure you have:
 
 * An Azure subscription
-* An Azure Storage Account with blob storage
-* Appropriate permissions to read and write blob index tags (Storage Blob Data Owner or Storage Blob Data Contributor role)
-* Azure AD app registration with delegated permissions to Azure Storage (for OAuth authentication)
+* An Azure Storage Account with files in it
+* Permission to create app registrations in Azure AD
+* Your storage account name (you can find this in the Azure Portal)
 
-## Supported Operations
+## What This Connector Does
 
-This connector supports the following operations based on the [Azure Blob Storage REST API](https://docs.microsoft.com/en-us/rest/api/storageservices/blob-service-rest-api):
+This connector lets you work with tags on your Azure Storage files:
 
-### Get Blob Tags
-Retrieves all user-defined tags for a specified blob. This operation returns all the tags associated with a blob.
+### Get Tags from a File
+See all the tags attached to a specific file.
 
-**Parameters:**
-- Container Name: The name of the container
-- Blob Name: The name of the blob (including path if in a virtual directory)
+**You need to provide:**
+- Container name (the folder where your file is stored)
+- File name (the name of your file)
 
-### Set Blob Tags
-Sets user-defined tags for a specified blob. This operation replaces all existing tags on the blob.
+## How to Set This Up
 
-**Parameters:**
-- Container Name: The name of the container
-- Blob Name: The name of the blob (including path if in a virtual directory)
-- Tags: An array of tag objects, each containing a Key and Value
+### Step 1: Create an App in Azure (5 minutes)
 
-**Example Tags JSON:**
-```json
-{
-  "Tags": {
-    "TagSet": {
-      "Tag": [
-        {
-          "Key": "Environment",
-          "Value": "Production"
-        },
-        {
-          "Key": "Department",
-          "Value": "Finance"
-        }
-      ]
-    }
-  }
-}
-```
+1. Go to the [Azure Portal](https://portal.azure.com)
+2. Click **Azure Active Directory** in the left menu
+3. Click **App registrations**
+4. Click **+ New registration**
+5. Fill in:
+   - **Name**: Type `Blob Tags Connector` (or any name you like)
+6. Click **Register**
+7. **IMPORTANT**: Copy the **Application (client) ID** and **Client Secret** - save it somewhere, you'll need it later!
 
-### Find Blobs by Tags (Container Level)
-Finds all blobs in a specific container that match a tag filter expression.
+### Step 2: Give Your App Permission to Access Storage (2 minutes)
 
-**Parameters:**
-- Container Name: The name of the container to search
-- Tag Filter Expression: A SQL-like expression to filter blobs (e.g., `"Environment='Production' AND Status='Active'"`)
-- Max Results: (Optional) Maximum number of results to return (default: 5000)
-- Marker: (Optional) Continuation token for pagination
+Still in your app registration:
 
-### Find Blobs by Tags (Account Level)
-Finds all blobs across all containers in the storage account that match a tag filter expression.
+1. Click **API permissions** in the left menu.
+2. Click **+ Add a permission**.
+3. Click the **APIs my organization uses** tab.
+4. Search for and select **Azure Storage**.
+5. Click **Delegated permissions**.
+6. Check the box next to **user_impersonation**.
+7. Click **Add permissions**.
+8. If you see a button that says "Grant admin consent", click it (if not, that's okay).
 
-**Parameters:**
-- Tag Filter Expression: A SQL-like expression to filter blobs (e.g., `"Environment='Production' AND Status='Active'"`)
-- Max Results: (Optional) Maximum number of results to return (default: 5000)
-- Marker: (Optional) Continuation token for pagination
+### Step 3: Give Your App Access to Your Storage Account (3 minutes)
 
-## Obtaining Credentials
+Now you need to give your app permission to work with your storage account:
 
-### Azure AD Authentication Setup
+1. Go back to the Azure Portal home
+2. Find and click on your **Storage Account**
+3. Click **Access Control (IAM)** in the left menu
+4. Click **+ Add** at the top, then **Add role assignment**
 
-1. **Create an Azure AD App Registration:**
-   - Navigate to Azure Active Directory > App registrations
-   - Click "New registration"
-   - Provide a name (e.g., "Power Platform Blob Tags Connector")
-   - Set redirect URI as: `https://global.consent.azure-apim.net/redirect`
-   - Click "Register"
+**Add the first role:**
+5. In the "Role" tab, search for and select **Reader**
+6. Click **Next**
+7. Click **+ Select members**
+8. Search for your app name (`Blob Tags Connector`)
+9. Click on it, then click **Select**
+10. Click **Review + assign** twice
 
-2. **Configure API Permissions:**
-   - In your app registration, go to "API permissions"
-   - Click "Add a permission"
-   - Select "Azure Storage"
-   - Choose "Delegated permissions"
-   - Select `user_impersonation`
-   - Click "Add permissions"
-   - Grant admin consent if required
+**Repeat steps 4-10 two more times for these roles:**
+- **Storage Blob Data Owner**
+- **Storage Blob Data Reader**
 
-3. **Note the Application (client) ID:**
-   - Copy the "Application (client) ID" from the Overview page
-   - You'll need to update this in the `apiProperties.json` file
+Your app now has all the permissions it needs!
 
-4. **Assign Storage Roles:**
-   - Navigate to your Storage Account
-   - Go to "Access Control (IAM)"
-   - Add role assignment
-   - Select "Storage Blob Data Contributor" or "Storage Blob Data Owner"
-   - Assign to your user account or service principal
+### Step 4: Update the Connector File (1 minute)
 
-### Connector Setup
+1. Open the `apiProperties.json` file in this folder
+2. Find the line that says `"clientId": "YOUR_CLIENT_ID"`
+3. Replace `YOUR_CLIENT_ID` with the Application (client) ID you copied in Step 1
+4. Save the file
 
-When creating a connection:
-1. Enter your Storage Account Name (without the `.blob.core.windows.net` suffix)
-2. Complete the OAuth authentication flow
-3. Grant consent to access your storage account
+### Step 5: Import the Connector to Power Platform (3 minutes)
 
-## Tag Query Syntax
+1. Go to [Power Automate](https://make.powerautomate.com)
+2. Make sure you're in the right environment (check the top-right)
+3. Click **Data** in the left menu, then **Custom connectors**
+4. Click **+ New custom connector** at the top
+5. Choose **Import an OpenAPI file**
+6. Click **Import**, find and select the `apiDefinition.swagger.json` file from this folder
+7. Click **Continue**
 
-When using the "Find Blobs by Tags" operations, you can use SQL-like expressions:
+The connector wizard opens:
 
-**Basic Operators:**
-- Equality: `"TagName='Value'"`
-- AND: `"Tag1='Value1' AND Tag2='Value2'"`
-- OR: `"Tag1='Value1' OR Tag2='Value2'"`
-- Greater than/Less than: `"NumericTag>100"`
+**General tab:**
+- Everything should already be filled in
+- Click **Security** at the top
 
-**Examples:**
-- Find production blobs: `"Environment='Production'"`
-- Find active production blobs: `"Environment='Production' AND Status='Active'"`
-- Find blobs from specific departments: `"Department='Finance' OR Department='HR'"`
+**Security tab:**
+- Everything should already be configured
+- Click **Definition** at the top
 
-## Known Issues and Limitations
+**Definition tab:**
+- You should see 4 actions listed
+- Click **Create connector** at the top-right
 
-* **Tag Limits:**
-  - Maximum 10 tags per blob
-  - Tag keys: 1-128 characters
-  - Tag values: 0-256 characters
-  - Tag keys and values are case-sensitive
+### Step 6: Create a Connection (2 minutes)
 
-* **Query Limitations:**
-  - Maximum 5000 results per query (use marker for pagination)
-  - Tag queries may take time to reflect recently set tags (eventual consistency)
+1. After creating the connector, click the **Test** tab.
+2. Click **+ New connection**.
+3. A window will pop up to sign in.
+4. Sign in with your Azure account and approve the permissions.
 
-* **Authentication:**
-  - Requires OAuth 2.0 with Azure AD
-  - Users must have appropriate RBAC permissions on the storage account
-  - Shared Key authentication is not supported in this connector (use OAuth only)
+Done! Your connector is ready to use.
 
-* **API Version:**
-  - This connector uses Azure Blob Storage REST API version 2020-10-02
-  - Blob index tags require storage accounts with hierarchical namespace disabled or API version 2020-04-08 or later
+### Step 7: Test It (2 minutes)
 
-## API Documentation
+Let's make sure it works:
 
-For more information on Azure Blob Storage Index Tags:
-- [Blob Index Tags Overview](https://docs.microsoft.com/en-us/azure/storage/blobs/storage-manage-find-blobs)
-- [Get Blob Tags REST API](https://docs.microsoft.com/en-us/rest/api/storageservices/get-blob-tags)
-- [Set Blob Tags REST API](https://docs.microsoft.com/en-us/rest/api/storageservices/set-blob-tags)
-- [Find Blobs by Tags REST API](https://docs.microsoft.com/en-us/rest/api/storageservices/find-blobs-by-tags)
+1. Still in the **Test** tab, make sure your new connection is selected.
+2. Find the **Get Blob Tags** action.
+3. Fill in:
+   - **Storage Account Name**: Your storage account name (e.g., `mystorageaccount`).
+   - **Container Name**: The name of one of your containers.
+   - **Blob Name**: The name of a file in that container.
+4. Click **Test operation**.
 
-## Deployment Instructions
+You should see the file's tags (or an empty list if it has no tags yet).
 
-1. Clone or download the connector files
-2. Update the `clientId` in `apiProperties.json` with your Azure AD app registration client ID
-3. Import the connector to your Power Platform environment:
-   - Go to Power Automate or Power Apps
-   - Navigate to Data > Custom connectors
-   - Click "New custom connector" > "Import an OpenAPI file"
-   - Upload the `apiDefinition.swagger.json` file
-   - Configure the connector settings
-   - Create a connection using your storage account name
+## How to Use in Power Automate
 
-## Support and Contributions
+1. Create a new flow in Power Automate.
+2. Add a new action.
+3. Search for "Azure Blob Storage Index Tags".
+4. Pick the action you want (Get Tags, Set Tags, or Find Files).
+5. If you haven't created a connection yet, you'll be prompted to create one.
+   - **Connection Name**: Give your connection a name.
+   - **Storage Account Name**: Type your storage account name (just the name, not the full URL, e.g., `mystorageaccount`).
+   - Click **Create**.
+   - Sign in with your Azure account.
+6. Fill in the details for the action.
+7. Done!
 
-This is a community-maintained connector. For issues, questions, or contributions, please visit the [Power Platform Connectors GitHub repository](https://github.com/microsoft/PowerPlatformConnectors).
+## Common Questions
+
+**Q: I get an "Unauthorized" error. What's wrong?**
+- Make sure you assigned all three roles (Reader, Storage Blob Data Owner, Storage Blob Data Reader) to your app
+- Check that you're signed in with the right account when creating the connection
+
+**Q: It says my storage account name is invalid**
+- Use only the account name, not the full URL
+- Example: Use `mystorageaccount`, NOT `mystorageaccount.blob.core.windows.net`
+
+**Q: Where do I find my storage account name?**
+- Go to the Azure Portal
+- Click on your Storage Account
+- The name is at the top of the page
+
+## Limitations
+
+- Each file can have up to 10 tags
+- Tag names: 1-128 characters
+- Tag values: 0-256 characters
+- Tags are case-sensitive
+
+## Need Help?
+
+Check out the [Power Platform Connectors GitHub](https://github.com/microsoft/PowerPlatformConnectors) for support and to report issues.
